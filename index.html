@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aeryn Studio">
+<meta name="theme-color" content="#1C1C1C">
+<meta name="description" content="13-week home workout tracker. Log sets, weights, and weekly reflections. Beautifully on purpose.">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<title>Aeryn Studio — Workout Journal</title>
+<style>
+  :root {
+    --rose:    #B5737A;
+    --rose-lt: #E8CDD0;
+    --sage:    #6B8C6B;
+    --slate:   #5C6B7A;
+    --ink:     #1C1C1C;
+    --mid:     #6B6B6B;
+    --light:   #ADADAD;
+    --xlight:  #E8E8E8;
+    --bg:      #F8F6F2;
+    --card:    #FFFFFF;
+    --border:  rgba(0,0,0,0.10);
+    --text:    #1C1C1C;
+    --text2:   #6B6B6B;
+    --text3:   #ADADAD;
+    --radius:  12px;
+    --radius-sm: 8px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:    #111111;
+      --card:  #1E1E1E;
+      --border: rgba(255,255,255,0.10);
+      --text:  #F0EDE8;
+      --text2: #ADADAD;
+      --text3: #6B6B6B;
+      --xlight:#2A2A2A;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    max-width: 430px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    height: 100dvh;
+  }
+
+  /* ── TOP BAR ─────────────────────────────────────── */
+  .topbar {
+    background: var(--ink);
+    padding: calc(var(--safe-top) + 12px) 16px 0;
+    flex-shrink: 0;
+  }
+  .topbar-inner { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; }
+  .logo { display: flex; flex-direction: column; }
+  .logo-name { font-size: 17px; font-weight: 600; color: #fff; letter-spacing: 0.01em; }
+  .logo-tag  { font-size: 10px; color: #888; font-style: italic; margin-top: 1px; }
+  .topbar-icon { color: #888; font-size: 20px; cursor: pointer; padding: 4px; }
+  .rose-stripe { height: 3px; background: var(--rose); }
+
+  /* ── TAB NAV ─────────────────────────────────────── */
+  .tabnav {
+    display: flex;
+    background: var(--card);
+    border-bottom: 0.5px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 0;
+  }
+  .tabnav::-webkit-scrollbar { display: none; }
+  .tabnav button {
+    flex: 1; min-width: 68px;
+    padding: 10px 4px;
+    font-size: 12px; font-weight: 600;
+    color: var(--text2);
+    background: none; border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer; white-space: nowrap;
+    transition: color .15s, border-color .15s;
+  }
+  .tabnav button.on { color: var(--rose); border-bottom-color: var(--rose); }
+
+  /* ── SCREENS ─────────────────────────────────────── */
+  .screens { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+  .scr { display: none; padding-bottom: calc(var(--safe-bot) + 16px); }
+  .scr.on { display: block; }
+
+  /* ── BOTTOM NAV ──────────────────────────────────── */
+  .botnav {
+    display: flex;
+    background: var(--card);
+    border-top: 0.5px solid var(--border);
+    padding-bottom: var(--safe-bot);
+    flex-shrink: 0;
+  }
+  .bn {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; gap: 3px;
+    padding: 10px 4px 8px;
+    background: none; border: none; cursor: pointer;
+  }
+  .bn svg { width: 24px; height: 24px; stroke: var(--text3); fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; transition: stroke .15s; }
+  .bn span { font-size: 10px; color: var(--text3); transition: color .15s; }
+  .bn.on svg { stroke: var(--rose); }
+  .bn.on span { color: var(--rose); }
+
+  /* ── LAYOUT HELPERS ──────────────────────────────── */
+  .sec-lbl {
+    font-size: 11px; font-weight: 600;
+    letter-spacing: .07em; text-transform: uppercase;
+    color: var(--text3);
+    padding: 14px 16px 6px;
+  }
+  .card {
+    margin: 0 16px 10px;
+    background: var(--card);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .card-pad { padding: 12px 14px; }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 0 16px 10px;
+  }
+  .stat {
+    background: var(--card);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+  }
+  .stat-l { font-size: 11px; color: var(--text3); margin-bottom: 3px; }
+  .stat-v { font-size: 22px; font-weight: 600; color: var(--text); }
+  .stat-n { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .mot-box {
+    margin: 0 16px 10px;
+    border-left: 3px solid var(--rose);
+    padding: 10px 14px;
+    background: var(--card);
+    border-top: 0.5px solid var(--border);
+    border-right: 0.5px solid var(--border);
+    border-bottom: 0.5px solid var(--border);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
+  .mot-lbl { font-size: 10px; font-weight: 600; color: var(--rose); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+  .mot-text { font-size: 14px; font-style: italic; color: var(--text); line-height: 1.5; }
+  .prog-bar-wrap { background: var(--xlight); border-radius: 4px; height: 8px; overflow: hidden; margin-top: 6px; }
+  .prog-bar { height: 100%; background: var(--rose); border-radius: 4px; transition: width .5s ease; }
+  .prog-bar.green { background: var(--sage); }
+  .divider { height: 0.5px; background: var(--border); margin: 0 14px; }
+
+  /* ── WEEK PILLS ──────────────────────────────────── */
+  .week-row {
+    display: flex; gap: 6px;
+    padding: 0 16px 10px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .week-row::-webkit-scrollbar { display: none; }
+  .wk-pill {
+    flex-shrink: 0;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+    cursor: pointer;
+    border: 0.5px solid var(--border);
+    color: var(--text2);
+    background: var(--card);
+    transition: all .15s;
+  }
+  .wk-pill.done  { background: #EAF3DE; color: #2A5010; border-color: #9FCA72; }
+  .wk-pill.cur   { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .wk-pill.sel   { background: var(--rose); color: #fff; border-color: var(--rose); }
+
+  /* ── DAY CARDS ───────────────────────────────────── */
+  .day-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 0 16px 10px;
+  }
+  .day-card {
+    background: var(--card);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    cursor: pointer;
+    transition: border-color .15s;
+    position: relative;
+  }
+  .day-card.done  { border-color: #9FCA72; }
+  .day-card.active { border: 2px solid var(--rose); }
+  .dc-num   { font-size: 11px; font-weight: 600; color: var(--text3); margin-bottom: 4px; }
+  .dc-name  { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .dc-focus { font-size: 11px; color: var(--text2); line-height: 1.4; }
+  .dc-check {
+    display: flex; align-items: center; gap: 4px;
+    margin-top: 6px; font-size: 11px; color: #2A5010; font-weight: 600;
+  }
+
+  /* ── EXERCISE LOGGER ─────────────────────────────── */
+  .ex-item {
+    padding: 12px 14px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .ex-item:last-child { border-bottom: none; }
+  .ex-name { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .ex-tip  { font-size: 11px; color: var(--text3); margin-bottom: 8px; }
+  .sets-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .set-btn {
+    width: 40px; height: 40px;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border);
+    background: var(--card);
+    font-size: 13px; font-weight: 600;
+    color: var(--text2);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .set-btn.done { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .set-btn.done svg { stroke: #fff; }
+  .set-btn svg { width: 16px; height: 16px; stroke: var(--text2); fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .weight-row { display: flex; align-items: center; gap: 8px; }
+  .weight-row label { font-size: 11px; color: var(--text3); white-space: nowrap; }
+  .weight-input {
+    width: 72px;
+    padding: 6px 8px;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 14px; font-weight: 600;
+    background: var(--bg);
+    color: var(--text);
+    appearance: none;
+  }
+  .weight-unit { font-size: 11px; color: var(--text3); }
+
+  /* ── RATING ──────────────────────────────────────── */
+  .rating-row { display: flex; gap: 8px; }
+  .r-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 0.5px solid var(--border);
+    background: var(--card);
+    font-size: 14px; font-weight: 600;
+    color: var(--text2);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .15s;
+  }
+  .r-btn.on { background: var(--rose); color: #fff; border-color: var(--rose); }
+
+  /* ── PROGRESS BARS ───────────────────────────────── */
+  .prog-week {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 14px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .prog-week:last-child { border-bottom: none; }
+  .pw-lbl { font-size: 13px; font-weight: 600; color: var(--text); min-width: 46px; }
+  .pw-wrap { flex: 1; background: var(--xlight); border-radius: 4px; height: 7px; overflow: hidden; }
+  .pw-bar  { height: 100%; background: var(--rose); border-radius: 4px; transition: width .4s; }
+  .pw-pct  { font-size: 11px; color: var(--text2); min-width: 28px; text-align: right; }
+
+  /* ── PBs ─────────────────────────────────────────── */
+  .pb-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 14px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .pb-row:last-child { border-bottom: none; }
+  .pb-name { font-size: 13px; color: var(--text); }
+  .pb-val  { font-size: 14px; font-weight: 600; color: var(--rose); }
+
+  /* ── JOURNAL ─────────────────────────────────────── */
+  .journal-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .jnav-btn {
+    padding: 5px 12px;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border);
+    background: none;
+    color: var(--text2);
+    font-size: 14px;
+    cursor: pointer;
+  }
+  textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    line-height: 1.6;
+    background: var(--bg);
+    color: var(--text);
+    resize: none;
+    font-family: inherit;
+  }
+  textarea::placeholder { color: var(--text3); }
+
+  /* ── GUIDE ───────────────────────────────────────── */
+  .guide-item {
+    padding: 12px 14px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .guide-item:last-child { border-bottom: none; }
+  .guide-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    cursor: pointer; gap: 8px;
+  }
+  .guide-name   { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .guide-muscle { font-size: 11px; color: var(--text2); }
+  .guide-chev { color: var(--text3); font-size: 18px; transition: transform .2s; margin-top: 2px; flex-shrink: 0; }
+  .guide-chev.open { transform: rotate(180deg); }
+  .guide-steps { display: none; padding-top: 8px; }
+  .guide-steps.open { display: block; }
+  .guide-step {
+    font-size: 13px; color: var(--text2); line-height: 1.6;
+    margin-bottom: 4px; padding-left: 20px; position: relative;
+  }
+  .guide-step::before { content: attr(data-n); position: absolute; left: 0; color: var(--rose); font-weight: 600; }
+  .guide-tip { font-size: 12px; color: var(--text3); font-style: italic; margin-top: 6px; padding-left: 20px; }
+
+  /* ── PRIMARY BTN ─────────────────────────────────── */
+  .btn-primary {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: calc(100% - 32px);
+    margin: 0 16px 10px;
+    padding: 14px;
+    background: var(--ink); color: #fff;
+    border: none; border-radius: var(--radius);
+    font-size: 15px; font-weight: 600;
+    cursor: pointer;
+    transition: opacity .15s;
+  }
+  .btn-primary:active { opacity: .8; }
+  .btn-primary.rose  { background: var(--rose); }
+  .btn-primary.sage  { background: var(--sage); }
+
+  /* ── TOAST ───────────────────────────────────────── */
+  .toast {
+    position: fixed;
+    bottom: calc(var(--safe-bot) + 80px);
+    left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: #fff;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px; font-weight: 600;
+    opacity: 0; transition: opacity .3s;
+    pointer-events: none; white-space: nowrap;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ── INSTALL BANNER ──────────────────────────────── */
+  .install-banner {
+    display: none;
+    align-items: center; justify-content: space-between;
+    background: var(--ink); color: #fff;
+    padding: 10px 16px; gap: 10px;
+    flex-shrink: 0;
+  }
+  .install-banner.show { display: flex; }
+  .install-banner p { font-size: 13px; line-height: 1.4; flex: 1; }
+  .install-banner p span { display: block; font-size: 11px; color: #888; }
+  .install-btn {
+    padding: 7px 14px;
+    background: var(--rose); color: #fff;
+    border: none; border-radius: var(--radius-sm);
+    font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .install-close { color: #888; font-size: 20px; cursor: pointer; padding: 2px; }
+</style>
+</head>
+<body>
+
+<!-- Install banner -->
+<div class="install-banner" id="install-banner">
+  <p>Add to your home screen<span>Works offline — no app store needed</span></p>
+  <button class="install-btn" id="install-btn">Install</button>
+  <span class="install-close" id="install-close">✕</span>
+</div>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="logo">
+      <span class="logo-name">Aeryn Studio</span>
+      <span class="logo-tag">Beautifully on purpose.</span>
+    </div>
+    <svg class="topbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="width:22px;height:22px" aria-label="Settings"><circle cx="12" cy="8" r="3"/><path d="M12 2v2M12 14v8M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+  </div>
+  <div class="rose-stripe"></div>
+</div>
+
+<!-- Tab nav -->
+<div class="tabnav" id="tabnav">
+  <button class="on" onclick="go('today',this)">Today</button>
+  <button onclick="go('weeks',this)">Program</button>
+  <button onclick="go('progress',this)">Progress</button>
+  <button onclick="go('journal',this)">Journal</button>
+  <button onclick="go('guide',this)">Guide</button>
+</div>
+
+<!-- Screens -->
+<div class="screens">
+
+  <!-- TODAY -->
+  <div class="scr on" id="scr-today">
+    <div class="mot-box" style="margin-top:14px">
+      <div class="mot-lbl">Today's motivation</div>
+      <div class="mot-text" id="daily-mot">"Progress, not perfection."</div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat"><div class="stat-l">Current week</div><div class="stat-v" id="s-week">1</div><div class="stat-n">of 13 weeks</div></div>
+      <div class="stat"><div class="stat-l">Sessions done</div><div class="stat-v" id="s-done">0</div><div class="stat-n">this week</div></div>
+      <div class="stat"><div class="stat-l">Week progress</div><div class="stat-v" id="s-wpct">0%</div><div class="stat-n">4 sessions total</div></div>
+      <div class="stat"><div class="stat-l">Program</div><div class="stat-v" id="s-tpct">0%</div><div class="stat-n">overall</div></div>
+    </div>
+    <div class="sec-lbl">This week's sessions</div>
+    <div class="day-grid" id="today-days"></div>
+    <div class="sec-lbl">13-week progress</div>
+    <div class="card card-pad" style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:13px;color:var(--text2)">Program completion</span>
+        <span style="font-size:13px;font-weight:600;color:var(--text)" id="s-prog-lbl">Week 1 of 13</span>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar" id="prog-main" style="width:2%"></div></div>
+    </div>
+  </div>
+
+  <!-- PROGRAM -->
+  <div class="scr" id="scr-weeks">
+    <div class="sec-lbl">Select week</div>
+    <div class="week-row" id="week-pills"></div>
+    <div class="sec-lbl" id="wk-lbl">Week 1 — choose a session</div>
+    <div class="day-grid" id="week-days"></div>
+    <div id="workout-area"></div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="scr" id="scr-progress">
+    <div class="sec-lbl">Weekly completion</div>
+    <div class="card" id="prog-list" style="margin-bottom:10px"></div>
+    <div class="sec-lbl">Personal bests</div>
+    <div class="card" id="pb-list" style="margin-bottom:16px">
+      <div class="card-pad" style="font-size:13px;color:var(--text2)">Log workouts with weights to see your bests here.</div>
+    </div>
+  </div>
+
+  <!-- JOURNAL -->
+  <div class="scr" id="scr-journal">
+    <div class="sec-lbl">Weekly reflection</div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="journal-nav">
+        <button class="jnav-btn" onclick="jNav(-1)">‹</button>
+        <div style="text-align:center">
+          <div style="font-size:15px;font-weight:600;color:var(--text)">Week <span id="j-wk">1</span></div>
+          <div style="font-size:11px;font-style:italic;color:var(--text3);margin-top:2px" id="j-mot">"Progress, not perfection."</div>
+        </div>
+        <button class="jnav-btn" onclick="jNav(1)">›</button>
+      </div>
+      <div style="padding:12px 14px;display:flex;flex-direction:column;gap:12px">
+        <div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:5px">This week I felt...</div>
+          <textarea id="j1" rows="2" placeholder="Write anything..." oninput="saveJ()"></textarea>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:5px">I'm proud of...</div>
+          <textarea id="j2" rows="2" placeholder="Write anything..." oninput="saveJ()"></textarea>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:5px">Next week I want to focus on...</div>
+          <textarea id="j3" rows="2" placeholder="Write anything..." oninput="saveJ()"></textarea>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:5px">Notes</div>
+          <textarea id="j4" rows="3" placeholder="Anything else on your mind..." oninput="saveJ()"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GUIDE -->
+  <div class="scr" id="scr-guide">
+    <div class="sec-lbl">Exercise guide</div>
+    <div class="card" id="guide-list" style="margin-bottom:16px"></div>
+  </div>
+
+</div>
+
+<!-- Bottom nav -->
+<div class="botnav" id="botnav">
+  <button class="bn on" onclick="go('today',null,this)">
+    <svg viewBox="0 0 24 24"><path d="M3 12L12 3l9 9M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9"/></svg>
+    <span>Today</span>
+  </button>
+  <button class="bn" onclick="go('weeks',null,this)">
+    <svg viewBox="0 0 24 24"><path d="M6 4v16M18 4v16M6 12h12M3 8h3M18 8h3M3 16h3M18 16h3"/></svg>
+    <span>Program</span>
+  </button>
+  <button class="bn" onclick="go('progress',null,this)">
+    <svg viewBox="0 0 24 24"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>
+    <span>Progress</span>
+  </button>
+  <button class="bn" onclick="go('journal',null,this)">
+    <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/><line x1="9" y1="7" x2="15" y2="7"/><line x1="9" y1="11" x2="15" y2="11"/></svg>
+    <span>Journal</span>
+  </button>
+  <button class="bn" onclick="go('guide',null,this)">
+    <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    <span>Guide</span>
+  </button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DAYS=[
+  {d:"Day 1",name:"Upper body",focus:"Chest · Shoulders · Triceps",warmup:"Arm circles, band pull-aparts, shoulder rolls",cooldown:"Chest stretch, doorway pec stretch, child's pose",exercises:[
+    {n:"Banded push-ups",sets:3,reps:"12",tip:"Band across upper back"},
+    {n:"DB shoulder press",sets:3,reps:"10",tip:"Press overhead, full lockout"},
+    {n:"Band chest flyes",sets:3,reps:"15",tip:"Anchor behind, squeeze center"},
+    {n:"DB lateral raises",sets:3,reps:"12",tip:"Slow up, slow down"},
+    {n:"Tricep overhead ext.",sets:3,reps:"12",tip:"Both hands, one dumbbell"},
+    {n:"Band tricep pushdowns",sets:3,reps:"15",tip:"Elbows tucked to sides"},
+  ]},
+  {d:"Day 2",name:"Lower body",focus:"Glutes · Quads · Hamstrings",warmup:"Hip circles, bodyweight squats, leg swings",cooldown:"Figure-4 stretch, pigeon pose, hamstring stretch",exercises:[
+    {n:"Banded squats",sets:4,reps:"15",tip:"Band above knees, push out"},
+    {n:"DB Romanian deadlift",sets:3,reps:"12",tip:"Hinge at hips, back flat"},
+    {n:"Banded glute bridges",sets:3,reps:"20",tip:"Squeeze hard at the top"},
+    {n:"DB reverse lunges",sets:3,reps:"10/leg",tip:"Front knee over ankle"},
+    {n:"Banded clamshells",sets:3,reps:"20/side",tip:"Side-lying, controlled"},
+    {n:"DB sumo squat",sets:3,reps:"12",tip:"Wide stance, toes out"},
+  ]},
+  {d:"Day 3",name:"Back & biceps",focus:"Back · Biceps · Core",warmup:"Cat-cow, band pull-aparts, thoracic rotations",cooldown:"Lat stretch, doorway bicep stretch, child's pose",exercises:[
+    {n:"DB bent-over row",sets:3,reps:"12",tip:"Hinge 45°, pull to hip"},
+    {n:"Band seated row",sets:3,reps:"15",tip:"Band around feet, pull to waist"},
+    {n:"Single-arm DB row",sets:3,reps:"10/side",tip:"Support on knee"},
+    {n:"Band face pulls",sets:3,reps:"15",tip:"Eye level, pull to forehead"},
+    {n:"DB bicep curls",sets:3,reps:"12",tip:"Full range, slow lower"},
+    {n:"Band hammer curls",sets:3,reps:"12",tip:"Neutral grip, band under feet"},
+  ]},
+  {d:"Day 4",name:"Full body",focus:"Total Body · Cardio · Core",warmup:"Jumping jacks, high knees, dynamic stretches",cooldown:"Full body stretch, deep breathing, savasana",exercises:[
+    {n:"DB thrusters",sets:3,reps:"12",tip:"Squat into overhead press"},
+    {n:"Banded lateral walks",sets:3,reps:"15/side",tip:"Band at ankles, stay low"},
+    {n:"Renegade rows",sets:3,reps:"8/side",tip:"Plank, alternate rows"},
+    {n:"Band woodchops",sets:3,reps:"12/side",tip:"Anchor low, rotate up"},
+    {n:"DB deadlift to curl",sets:3,reps:"10",tip:"Deadlift + curl at top"},
+    {n:"Plank with band row",sets:3,reps:"10/side",tip:"Plank, row anchored band"},
+  ]},
+];
+
+const GUIDE=[
+  {n:"Banded push-ups",m:"Chest, triceps, shoulders",s:["Loop band across upper back, hold each end under palms.","Start in high plank: hands shoulder-width apart, body straight.","Lower chest to floor, elbows at 45 degrees.","Press back up — band adds resistance on the way up.","Keep core tight throughout."],t:"Wider hands = more chest. Closer = more triceps."},
+  {n:"DB shoulder press",m:"Shoulders, triceps, upper chest",s:["Hold dumbbells at shoulder height, palms forward.","Brace core and press straight up until fully extended.","Pause at top without shrugging.","Lower slowly back to shoulder height."],t:"Avoid arching your lower back — engage core throughout."},
+  {n:"Band chest flyes",m:"Chest, front deltoids",s:["Anchor band at shoulder height behind you.","Hold each end, step forward so band is taut.","With slight elbow bend, bring hands together in hugging arc.","Squeeze chest at center, slowly return."],t:"Slower return = more time under tension = more growth."},
+  {n:"DB lateral raises",m:"Lateral deltoids",s:["Hold dumbbells at sides, palms inward.","Raise arms to shoulder height, slight elbow bend.","Lead with elbows — think pouring water at the top.","Lower slowly over 2–3 seconds."],t:"Lean slightly forward to better target the side deltoid."},
+  {n:"Tricep overhead extension",m:"Triceps",s:["Hold one dumbbell with both hands overhead.","Keeping upper arms close to ears, lower behind head.","Go until forearms are parallel to floor.","Press back up fully extending elbows."],t:"Reduce range of motion if elbows ache."},
+  {n:"Band tricep pushdowns",m:"Triceps",s:["Anchor band high (door frame).","Hold overhand grip, elbows pinned to sides.","Push straight down until fully extended.","Squeeze hard at bottom, slowly return."],t:"Try underhand grip for a different angle."},
+  {n:"Banded squats",m:"Quads, glutes, hamstrings",s:["Band above knees, feet shoulder-width, toes slightly out.","Push knees outward against band throughout.","Hips back and down, chest tall, weight in heels.","Squat until thighs parallel to floor.","Drive through heels, squeeze glutes at top."],t:"The band activates glutes and prevents knee cave."},
+  {n:"DB Romanian deadlift",m:"Hamstrings, glutes, lower back",s:["Hold dumbbells in front of thighs, feet hip-width.","Soft knee bend, hinge at hips pushing them back.","Lower dumbbells along legs, back flat throughout.","Feel strong hamstring stretch at bottom.","Drive hips forward to stand, squeeze glutes."],t:"Think: push a door shut with your hips on the way up."},
+  {n:"Banded glute bridges",m:"Glutes, hamstrings, core",s:["Band above knees. Lie on back, knees bent, feet flat.","Push knees outward against band.","Drive hips up through heels, squeeze glutes hard.","Hold top 1–2 seconds — body in a straight line.","Lower slowly and repeat."],t:"Feet closer to glutes = more glute activation."},
+  {n:"DB reverse lunges",m:"Quads, glutes, hamstrings",s:["Stand tall, dumbbell in each hand.","Step one foot back, lower knee toward floor.","Keep front shin vertical — knee over ankle.","Lower until back knee nearly touches ground.","Push through front heel to return."],t:"Easier on the knees than forward lunges."},
+  {n:"Banded clamshells",m:"Glute medius, hip abductors",s:["Band above knees. Side lying, hips stacked, knees bent 45°.","Keeping feet together, rotate top knee upward.","Lift as high as possible without hips rolling back.","Pause at top, lower with control.","Complete all reps then switch sides."],t:"Place a hand on your glute to feel it working."},
+  {n:"DB sumo squat",m:"Glutes, inner thighs, quads",s:["Feet wider than shoulder-width, toes out 45°.","Hold one dumbbell vertically with both hands.","Push knees out in line with toes as you descend.","Lower to parallel or below.","Press through heels, squeeze glutes to stand."],t:"Wide stance shifts focus to inner thighs and glutes."},
+  {n:"DB bent-over row",m:"Lats, rhomboids, biceps",s:["Hinge at hips to 45°, back flat, dumbbells hanging.","Pull both to hips, elbows driving straight back.","Squeeze shoulder blades at top.","Lower slowly to start."],t:"Imagine putting your elbows in your back pockets."},
+  {n:"Band seated row",m:"Mid back, lats, biceps",s:["Sit on floor, legs extended, band around feet.","Arms extended, slight forward lean.","Sit tall, pull to torso, elbows back.","Squeeze shoulder blades at end of pull.","Extend arms slowly back."],t:"Movement from upper back, not your spine."},
+  {n:"Single-arm DB row",m:"Lats, rhomboids, biceps",s:["One hand and knee on surface for support.","Dumbbell in free hand, arm hanging.","Pull to hip, elbow close to body.","Squeeze lat at top.","Lower slowly. Switch sides."],t:"Let shoulder drop fully at bottom for a complete stretch."},
+  {n:"Band face pulls",m:"Rear deltoids, rotator cuff, upper back",s:["Anchor band at eye level.","Hold both ends, step back for tension.","Pull toward face, separating hands.","Bring hands beside ears, elbows flared.","Extend arms slowly back."],t:"Best exercise for shoulder health. Never skip it."},
+  {n:"DB bicep curls",m:"Biceps, forearms",s:["Dumbbells at sides, palms forward.","Upper arms stationary, elbows pinned.","Curl to shoulders.","Squeeze hard at top.","Lower slowly over 2–3 seconds."],t:"The lowering phase builds as much muscle as the lift."},
+  {n:"Band hammer curls",m:"Biceps, brachialis, forearms",s:["Stand on band, feet hip-width, palms facing in.","Upper arms still, curl to shoulders.","Maintain neutral (hammer) grip throughout.","Squeeze at top, lower slowly."],t:"Neutral grip targets brachialis — adds arm thickness."},
+  {n:"DB thrusters",m:"Quads, glutes, shoulders, triceps",s:["Dumbbells at shoulder height, feet shoulder-width.","Squat until thighs parallel.","Drive powerfully through heels.","Use momentum to press overhead — full lockout.","Lower back to shoulders descending into next squat."],t:"Speed and fluidity — one seamless movement."},
+  {n:"Banded lateral walks",m:"Glute medius, hip abductors",s:["Band at ankles. Slight squat — soft knees, hips back.","Step sideways, follow with other foot.","Keep tension — feet never fully meet.","Walk set steps, return."],t:"Stay low throughout. Standing reduces glute activation."},
+  {n:"Renegade rows",m:"Lats, core, shoulders",s:["High plank, dumbbell in each hand.","Core braced, feet wide for stability.","Row one dumbbell to hip — hips stay square.","Place back, row other side."],t:"Wider feet = more stability. Hips rotating? Go lighter."},
+  {n:"Band woodchops",m:"Obliques, core, shoulders",s:["Anchor band low. Stand sideways to anchor.","Hold band with both hands, arms extended.","Pull diagonally low to high, rotating torso.","Follow through to above opposite shoulder.","Resist band on the return."],t:"Power comes from core rotation, not your arms."},
+  {n:"DB deadlift to curl",m:"Hamstrings, glutes, biceps, back",s:["Dumbbells in front of thighs.","Hinge at hips to mid-shin, back flat.","Drive hips forward to stand.","Immediately perform a bicep curl.","Lower and repeat sequence."],t:"Great time-saver — posterior chain + arms in one."},
+  {n:"Plank with band row",m:"Core, lats, biceps, shoulders",s:["Anchor band low. High plank facing anchor.","Hold band in one hand, arm extended.","Core tight, hips level — row to hip.","Pause at top, slowly extend back.","All reps one side, then switch."],t:"Wide stance helps balance. This is anti-rotation core work."},
+];
+
+const MOTS=["Progress, not perfection.","Small steps every day.","Your future self is watching.","Discipline is freedom.","Move your body. Clear your mind.","Consistency beats intensity.","Show up. That's half the battle.","You are stronger than you think.","Rest is part of the work.","Breathe. Focus. Move.","Every session is a deposit in your future.","Trust the process.","Strong body. Calm mind."];
+
+// ── STATE ─────────────────────────────────────────────────────
+let ST={week:1,sets:{},weights:{},ratings:{},journal:{}};
+
+function saveLocal(){try{localStorage.setItem('aeryn-st',JSON.stringify(ST));}catch(e){}}
+function loadLocal(){try{const d=localStorage.getItem('aeryn-st');if(d)ST=JSON.parse(d);}catch(e){}}
+
+function wkey(w,d){return`w${w}d${d}`;}
+
+function isDone(w,d){
+  const k=wkey(w,d);const sets=ST.sets[k]||{};
+  return DAYS[d].exercises.every((_,ei)=>{
+    for(let s=0;s<_.sets;s++){if(!sets[`${ei}-${s}`])return false;}return true;
+  });
+}
+
+function weekDone(w){let c=0;for(let d=0;d<4;d++)if(isDone(w,d))c++;return c;}
+
+// ── TOAST ─────────────────────────────────────────────────────
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2200);
+}
+
+// ── NAV ───────────────────────────────────────────────────────
+function go(id,tabEl,bnEl){
+  document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
+  document.getElementById('scr-'+id).classList.add('on');
+  const idx={today:0,weeks:1,progress:2,journal:3,guide:4};
+  document.querySelectorAll('#tabnav button').forEach((b,i)=>b.classList.toggle('on',i===idx[id]));
+  document.querySelectorAll('.bn').forEach((b,i)=>b.classList.toggle('on',i===idx[id]));
+  if(id==='today')renderToday();
+  if(id==='weeks')renderWeeks();
+  if(id==='progress')renderProgress();
+  if(id==='journal')renderJournal();
+  if(id==='guide')renderGuide();
+}
+
+// ── TODAY ─────────────────────────────────────────────────────
+function renderToday(){
+  const w=ST.week;
+  const done=weekDone(w);
+  document.getElementById('daily-mot').textContent=`"${MOTS[(w-1)%MOTS.length]}"`;
+  document.getElementById('s-week').textContent=w;
+  document.getElementById('s-done').textContent=done;
+  document.getElementById('s-wpct').textContent=Math.round(done/4*100)+'%';
+  let tot=0;for(let ww=1;ww<=13;ww++)tot+=weekDone(ww);
+  document.getElementById('s-tpct').textContent=Math.round(tot/52*100)+'%';
+  document.getElementById('s-prog-lbl').textContent=`Week ${w} of 13`;
+  document.getElementById('prog-main').style.width=Math.max(2,Math.round((w-1)/13*100))+'%';
+  const el=document.getElementById('today-days');el.innerHTML='';
+  DAYS.forEach((day,di)=>{
+    const d=isDone(w,di);
+    const dc=document.createElement('div');
+    dc.className='day-card'+(d?' done':'');
+    dc.innerHTML=`<div class="dc-num">${day.d}</div><div class="dc-name">${day.name}</div><div class="dc-focus">${day.focus}</div>${d?`<div class="dc-check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Done</div>`:''}`;
+    dc.onclick=()=>{selWeek=w;go('weeks');selectDay(w,di);};
+    el.appendChild(dc);
+  });
+}
+
+// ── PROGRAM ───────────────────────────────────────────────────
+let selWeek=1,selDay=null;
+
+function renderWeeks(){
+  const el=document.getElementById('week-pills');el.innerHTML='';
+  for(let w=1;w<=13;w++){
+    const done=weekDone(w)===4,cur=w===ST.week,sel=w===selWeek;
+    const btn=document.createElement('button');
+    btn.className='wk-pill'+(sel?' sel':done?' done':cur?' cur':'');
+    btn.textContent=`Wk ${w}`;
+    btn.onclick=()=>selectWeek(w);
+    el.appendChild(btn);
+  }
+  renderWeekDays();
+}
+
+function selectWeek(w){
+  selWeek=w;selDay=null;
+  document.querySelectorAll('.wk-pill').forEach((p,i)=>{
+    const ww=i+1,done=weekDone(ww)===4,cur=ww===ST.week,sel=ww===w;
+    p.className='wk-pill'+(sel?' sel':done?' done':cur?' cur':'');
+  });
+  renderWeekDays();
+  document.getElementById('workout-area').innerHTML='';
+}
+
+function renderWeekDays(){
+  const w=selWeek;
+  document.getElementById('wk-lbl').textContent=`Week ${w} — choose a session`;
+  const el=document.getElementById('week-days');el.innerHTML='';
+  DAYS.forEach((day,di)=>{
+    const done=isDone(w,di),active=selDay===di;
+    const dc=document.createElement('div');
+    dc.className='day-card'+(done?' done':active?' active':'');
+    dc.innerHTML=`<div class="dc-num">${day.d}</div><div class="dc-name">${day.name}</div><div class="dc-focus">${day.focus}</div>${done?`<div class="dc-check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Done</div>`:''}`;
+    dc.onclick=()=>selectDay(w,di);
+    el.appendChild(dc);
+  });
+}
+
+function selectDay(w,di){
+  selDay=di;
+  document.querySelectorAll('#week-days .day-card').forEach((c,i)=>{
+    c.classList.remove('active');
+    if(i===di)c.classList.add('active');
+  });
+  const day=DAYS[di];
+  const k=wkey(w,di);
+  const sets=ST.sets[k]||{};
+  const wts=ST.weights[k]||{};
+  const rat=ST.ratings[k]||0;
+  let html=``;
+  html+=`<div class="mot-box"><div class="mot-lbl">Warm-up — 5 min</div><div class="mot-text" style="font-size:12px;font-style:normal">${day.warmup}</div></div>`;
+  html+=`<div class="sec-lbl">${day.d} — ${day.name}</div>`;
+  html+=`<div class="card">`;
+  day.exercises.forEach((ex,ei)=>{
+    html+=`<div class="ex-item">
+      <div class="ex-name">${ex.n}</div>
+      <div class="ex-tip">${ex.tip} · ${ex.reps} reps</div>
+      <div class="sets-row">`;
+    for(let s=0;s<ex.sets;s++){
+      const done=sets[`${ei}-${s}`];
+      html+=`<button class="set-btn${done?' done':''}" onclick="toggleSet('${k}',${ei},${s},${w},${di})" aria-label="Set ${s+1} of exercise ${ei+1}">${done?`<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`:`${s+1}`}</button>`;
+    }
+    html+=`</div>
+      <div class="weight-row">
+        <label>Weight</label>
+        <input class="weight-input" type="number" min="0" step="0.5" placeholder="0" value="${wts[ei]||''}" onchange="saveWeight('${k}',${ei},this.value)" aria-label="Weight for ${ex.n}">
+        <span class="weight-unit">lbs / kg</span>
+      </div>
+    </div>`;
+  });
+  html+=`</div>`;
+  html+=`<div class="mot-box"><div class="mot-lbl">Cool-down — 5 min</div><div class="mot-text" style="font-size:12px;font-style:normal">${day.cooldown}</div></div>`;
+  html+=`<div class="sec-lbl">Session rating</div>
+  <div class="card card-pad" style="margin-bottom:10px">
+    <div style="font-size:12px;color:var(--text2);margin-bottom:8px">How did this feel?</div>
+    <div class="rating-row">`;
+  for(let r=1;r<=5;r++){
+    html+=`<button class="r-btn${rat>=r?' on':''}" onclick="setRating('${k}',${r},${w},${di})">${r}</button>`;
+  }
+  html+=`</div></div>`;
+  const allDone=day.exercises.every((_,ei)=>{for(let s=0;s<_.sets;s++){if(!sets[`${ei}-${s}`])return false;}return true;});
+  if(allDone&&!isDone(w,di)){
+    html+=`<button class="btn-primary sage" onclick="finishSession(${w},${di})">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      Mark session complete
+    </button>`;
+  }
+  if(isDone(w,di)){
+    html+=`<div class="mot-box" style="border-left-color:var(--sage);margin-bottom:10px"><div class="mot-lbl" style="color:var(--sage)">Session complete</div><div class="mot-text" style="font-size:13px;font-style:normal">Great work. Rest up and come back stronger.</div></div>`;
+  }
+  document.getElementById('workout-area').innerHTML=html;
+}
+
+function toggleSet(k,ei,si,w,di){
+  if(!ST.sets[k])ST.sets[k]={};
+  const key=`${ei}-${si}`;
+  ST.sets[k][key]=!ST.sets[k][key];
+  saveLocal();
+  selectDay(w,di);
+  renderToday();
+}
+
+function saveWeight(k,ei,val){
+  if(!ST.weights[k])ST.weights[k]={};
+  ST.weights[k][ei]=parseFloat(val)||0;
+  saveLocal();
+}
+
+function setRating(k,r,w,di){
+  ST.ratings[k]=r;saveLocal();
+  selectDay(w,di);
+}
+
+function finishSession(w,di){
+  if(di===3&&w<13){ST.week=w+1;toast(`Week ${w+1} unlocked!`);}
+  else{toast('Session logged!');}
+  saveLocal();renderToday();
+  document.querySelectorAll('#week-days .day-card').forEach((c,i)=>{
+    if(i===di)c.classList.add('done');
+  });
+  selectDay(w,di);
+  renderWeeks();
+}
+
+// ── PROGRESS ─────────────────────────────────────────────────
+function renderProgress(){
+  const pl=document.getElementById('prog-list');pl.innerHTML='';
+  for(let w=1;w<=13;w++){
+    const done=weekDone(w);
+    const pct=Math.round(done/4*100);
+    const div=document.createElement('div');
+    div.className='prog-week';
+    div.innerHTML=`<div class="pw-lbl">Wk ${w}</div><div class="pw-wrap"><div class="pw-bar" style="width:${pct}%"></div></div><div class="pw-pct">${pct}%</div>`;
+    pl.appendChild(div);
+  }
+  const pb=document.getElementById('pb-list');
+  const bests={};
+  Object.entries(ST.weights).forEach(([k,wts])=>{
+    const di=parseInt(k.slice(-1));
+    if(isNaN(di)||!DAYS[di])return;
+    Object.entries(wts).forEach(([ei,val])=>{
+      const v=parseFloat(val);if(!v)return;
+      const name=DAYS[di].exercises[ei]?.n;if(!name)return;
+      if(!bests[name]||v>bests[name])bests[name]=v;
+    });
+  });
+  const entries=Object.entries(bests);
+  if(!entries.length){pb.innerHTML='<div class="card-pad" style="font-size:13px;color:var(--text2)">Log workouts with weights to see your bests here.</div>';return;}
+  pb.innerHTML=entries.slice(0,10).map(([n,v])=>`<div class="pb-row"><span class="pb-name">${n}</span><span class="pb-val">${v} lbs</span></div>`).join('');
+}
+
+// ── JOURNAL ──────────────────────────────────────────────────
+let jSel=1;
+function renderJournal(){loadJWeek(jSel);}
+function jNav(dir){jSel=Math.max(1,Math.min(13,jSel+dir));loadJWeek(jSel);}
+function loadJWeek(w){
+  document.getElementById('j-wk').textContent=w;
+  document.getElementById('j-mot').textContent=`"${MOTS[(w-1)%MOTS.length]}"`;
+  const j=ST.journal[`w${w}`]||{};
+  ['j1','j2','j3','j4'].forEach(id=>{document.getElementById(id).value=j[id]||'';});
+}
+function saveJ(){
+  const w=jSel;
+  if(!ST.journal[`w${w}`])ST.journal[`w${w}`]={};
+  ['j1','j2','j3','j4'].forEach(id=>{ST.journal[`w${w}`][id]=document.getElementById(id).value;});
+  saveLocal();
+}
+
+// ── GUIDE ────────────────────────────────────────────────────
+function renderGuide(){
+  document.getElementById('guide-list').innerHTML=GUIDE.map((ex,i)=>`
+    <div class="guide-item">
+      <div class="guide-header" onclick="toggleGuide(${i})" aria-expanded="false" id="gh-${i}">
+        <div><div class="guide-name">${ex.n}</div><div class="guide-muscle">${ex.m}</div></div>
+        <span class="guide-chev" id="gc-${i}">⌄</span>
+      </div>
+      <div class="guide-steps" id="gs-${i}">
+        ${ex.s.map((step,si)=>`<div class="guide-step" data-n="${si+1}">${step}</div>`).join('')}
+        <div class="guide-tip">Tip: ${ex.t}</div>
+      </div>
+    </div>`).join('');
+}
+function toggleGuide(i){
+  document.getElementById('gs-'+i).classList.toggle('open');
+  document.getElementById('gc-'+i).classList.toggle('open');
+}
+
+// ── PWA INSTALL ───────────────────────────────────────────────
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  document.getElementById('install-banner').classList.add('show');
+});
+document.getElementById('install-btn').addEventListener('click',async()=>{
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  const{outcome}=await deferredPrompt.userChoice;
+  deferredPrompt=null;
+  document.getElementById('install-banner').classList.remove('show');
+});
+document.getElementById('install-close').addEventListener('click',()=>{
+  document.getElementById('install-banner').classList.remove('show');
+});
+
+// ── SERVICE WORKER ────────────────────────────────────────────
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('/sw.js');
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+loadLocal();
+renderToday();
+renderGuide();
+
+// Handle ?tab= deep links
+const urlParams=new URLSearchParams(window.location.search);
+const tab=urlParams.get('tab');
+if(tab&&['today','weeks','progress','journal','guide'].includes(tab))go(tab);
+</script>
+</body>
+</html>
